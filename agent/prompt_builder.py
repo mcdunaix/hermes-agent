@@ -265,6 +265,9 @@ TOOL_USE_ENFORCEMENT_GUIDANCE = (
 
 # Model name substrings that trigger tool-use enforcement guidance.
 # Add new patterns here when a model family needs explicit steering.
+# DEPRECATED: Superseded by VariantConfig.tool_enforcement in agent/variant_map.py.
+# This constant is no longer consumed by system_prompt.py. Kept for backward
+# compatibility with any external code that imports it.
 TOOL_USE_ENFORCEMENT_MODELS = ("gpt", "codex", "gemini", "gemma", "grok", "glm", "qwen", "deepseek")
 
 # Universal "finish the job" guidance — applied to ALL models, not gated
@@ -438,6 +441,10 @@ COMPUTER_USE_GUIDANCE = (
 # give stronger instruction-following weight to the 'developer' role.
 # The swap happens at the API boundary in _build_api_kwargs() so internal
 # message representation stays consistent ("system" everywhere).
+# DEPRECATED: Superseded by VariantConfig.system_message_role in agent/variant_map.py.
+# system_prompt.py no longer uses this, and transports/chat_completions.py has been
+# migrated to resolve_family() + get_variant_config() instead. Kept for backward
+# compatibility with any external code that imports it.
 DEVELOPER_ROLE_MODELS = ("gpt-5", "codex")
 
 PLATFORM_HINTS = {

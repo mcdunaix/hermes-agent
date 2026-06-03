@@ -13,10 +13,11 @@ import copy
 from typing import Any, Dict
 
 from agent.lmstudio_reasoning import resolve_lmstudio_effort
+from agent.model_family import resolve_family
 from agent.moonshot_schema import is_moonshot_model, sanitize_moonshot_tools
-from agent.prompt_builder import DEVELOPER_ROLE_MODELS
 from agent.transports.base import ProviderTransport
 from agent.transports.types import NormalizedResponse, ToolCall, Usage
+from agent.variant_map import get_variant_config
 
 
 def _build_gemini_thinking_config(model: str, reasoning_config: dict | None) -> dict | None:
@@ -254,13 +255,15 @@ class ChatCompletionsTransport(ProviderTransport):
         # Reached only when get_provider_profile() returned None.
         # Known providers always go through the profile path above.
 
-        # Developer role swap for GPT-5/Codex models
-        model_lower = params.get("model_lower", (model or "").lower())
+        # Developer role swap via variant dispatch (replaces DEVELOPER_ROLE_MODELS tuple)
+        model_str = model or ""
+        _family = resolve_family(model_str, "")
+        _variant = get_variant_config(_family)
         if (
             sanitized
             and isinstance(sanitized[0], dict)
             and sanitized[0].get("role") == "system"
-            and any(p in model_lower for p in DEVELOPER_ROLE_MODELS)
+            and _variant.system_message_role == "developer"
         ):
             sanitized = list(sanitized)
             sanitized[0] = {**sanitized[0], "role": "developer"}
@@ -433,13 +436,14 @@ class ChatCompletionsTransport(ProviderTransport):
         # Message preprocessing
         sanitized = profile.prepare_messages(sanitized)
 
-        # Developer role swap — model-name-based, applies to all providers
-        _model_lower = (model or "").lower()
+        # Developer role swap via variant dispatch — replaces DEVELOPER_ROLE_MODELS tuple
+        _family = resolve_family(model or "", "")
+        _variant = get_variant_config(_family)
         if (
             sanitized
             and isinstance(sanitized[0], dict)
             and sanitized[0].get("role") == "system"
-            and any(p in _model_lower for p in DEVELOPER_ROLE_MODELS)
+            and _variant.system_message_role == "developer"
         ):
             sanitized = list(sanitized)
             sanitized[0] = {**sanitized[0], "role": "developer"}
